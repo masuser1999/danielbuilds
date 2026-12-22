@@ -5,5 +5,23 @@
     "targets": {"1": "YouTube", "2": "YouTube Music", "3": "Reddit", "4": "Twitter", "5": "Pinterest", "6": "Instagram"},
     "check": {"repo": "Reseam/patches", "mode": "patch-stable",
       "assets": ["youtube-arm64-v8a-reseam.apk"]}
+  },
+  {
+    "choice": "MadKarma", "label": "MadKarma Stable",
+    "script": "madkarma.sh",
+    "targets": {"1": "Google Photos"},
+    "check": {"repo": "https://git.reseam.app/reseam-community/madkarma-patches", "mode": "patch-stable", "assets": ["google-photos-arm64-v8a-reseam.apk"]}
+  },
+  {
+    "choice": "Cossale", "label": "Cossale Stable",
+    "script": "cossale.sh",
+    "targets": {"1": "Proton VPN"},
+    "check": {"repo": "https://git.reseam.app/reseam-community/cossale-patches", "mode": "patch-stable", "assets": ["protonvpn-arm64-v8a-reseam.apk"]}
+  },
+  {
+    "choice": "Gboard", "label": "Gboard Stable",
+    "script": "gboard.sh",
+    "targets": {"1": "Gboard"},
+    "check": {"repo": "jasonwu1994/Gboard-patches", "mode": "patch-stable", "assets": ["gboard-arm64-v8a-morphe.apk"]}
   }
 ]

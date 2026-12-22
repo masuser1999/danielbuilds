@@ -12,6 +12,14 @@ patch_release() (
                     | .assets |= map(select(.name | endswith(".mpp"))
                         | select((.browser_download_url // "") | startswith("https://")))'
             ;;
+        https://git.reseam.app/*)
+            [[ "$2" == stable ]] || return 1
+            local repo=${1#https://git.reseam.app/}
+            curl -fsSL --retry 3 --max-time 60 "https://git.reseam.app/api/v1/repos/$repo/releases/latest" |
+                jq -e 'select(.draft == false and .prerelease == false and .published_at != null)
+                    | .assets |= map(select(.name | endswith(".reseam"))
+                        | select((.browser_download_url // "") | startswith("https://")))'
+            ;;
         *)
             gh api --paginate "repos/$1/releases?per_page=100" | jq -cs 'add // []' | select_patch_release "$2"
             ;;

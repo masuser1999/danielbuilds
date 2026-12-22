@@ -26,8 +26,8 @@ while IFS= read -r provider; do
     echo "::group::Check $choice ($repo, $mode)"
 
     if [[ ! ${releases_by_repo[$repo]+cached} ]]; then
-        if [[ "$repo" == https://codeberg.org/* ]]; then
-            # Codeberg stable uses the same resolver as the build, without a GitHub token.
+        if [[ "$repo" == https://codeberg.org/* || "$repo" == https://git.reseam.app/* ]]; then
+            # Codeberg and Gitea stable use the same resolver as the build, without a GitHub token.
             if release=$(patch_release "$repo" stable); then
                 releases_by_repo[$repo]=$(jq -c '[.]' <<< "$release")
             else

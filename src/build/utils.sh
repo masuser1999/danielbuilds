@@ -745,10 +745,19 @@ get_apk_verified() {
 		mapfile -t versions < <(list_supported_versions "$pkg_name")
 	fi
 	if [[ ${#versions[@]} -eq 0 ]]; then
-		detect_version "$pkg_name" || return 1
+		detect_version "$pkg_name" || true
 		version=$(printf '%s\n' "$version" "$prefer_version" | sort -V | tail -n1)
 		unset prefer_version
 		[[ -n "$version" ]] && versions=("$version")
+	fi
+	if [[ ${#versions[@]} -eq 0 ]]; then
+		api_file=$(mktemp)
+		tsv=$(mktemp)
+		if _apkpure_api_fetch "$pkg_name" "$api_file" && _apkpure_api_tsv "$api_file" > "$tsv" 2>/dev/null; then
+			v=$(awk -F'\t' -v pkg="$pkg_name" '$1 == pkg { print $2 }' "$tsv" | sort -V | tail -n1)
+			[[ -n "$v" ]] && versions=("$v")
+		fi
+		rm -f "$api_file" "$tsv"
 	fi
 	if [[ ${#versions[@]} -eq 0 ]]; then
 		red_log "[-] No exact supported version found for $pkg_name; refusing to download latest"
@@ -758,7 +767,7 @@ get_apk_verified() {
 	export version
 	green_log "[+] Supported versions: ${versions[*]}"
 
-	for v in "${versions[@]}"; do
+		for v in "${versions[@]}"; do
 		cache_key="stock-apk-$pkg_name-$v-$arch"
 		cache_file="$cache_dir/$cache_key.apk"
 		if [[ -s "$cache_file" ]]; then
@@ -777,80 +786,64 @@ get_apk_verified() {
 	done
 	green_log "[+] Trying cache: miss"
 
-	for source in apkpure apkmirror uptodown apkcube; do
-		case "$source" in
-			apkpure) display="APKPure" ;;
-			apkmirror) display="APKMirror" ;;
-			uptodown) display="Uptodown" ;;
-			apkcube) display="APKCUBE" ;;
-		esac
-		rm -f "./download/$apk_name.apk" "./download/$apk_name.xapk"
-		version=${versions[0]}
+	for v in "${versions[@]}"; do
+		version=$v
 		export version
+		green_log "[+] Trying version: $v"
+		for source in apkpure apkmirror uptodown apkcube apkcombo; do
+			case "$source" in
+				apkpure) display="APKPure API" ;;
+				apkmirror) display="APKMirror" ;;
+				uptodown) display="Uptodown" ;;
+				apkcube) display="APKCUBE" ;;
+				apkcombo) display="APKCombo" ;;
+			esac
+			rm -f "./download/$apk_name.apk" "./download/$apk_name.xapk"
+			case "$source" in
+				apkpure)
+					if ! _apkpure_api_get "$pkg_name" "$apk_name" "$arch" "$v"; then
+						red_log "[!] $display failed: no supported version downloaded"
+						rm -f "./download/$apk_name.apk" "./download/$apk_name.xapk"
+						continue
+					fi
+					;;
+				apkmirror)
+					list_url=$(jq -r --arg pkg "$pkg_name" '.apkmirror[$pkg].list_url // empty' "$apps_json")
+					if [[ -z "$list_url" ]]; then
+						green_log "[+] Trying $display: URL not confirmed"
+						red_log "[!] $display failed: URL not confirmed"
+						continue
+					fi
+					green_log "[+] Trying $display: $list_url"
+					if ! _get_apkmirror "$pkg_name" "$apk_name" "$pkg_type" "$arch" "$dpi" "$minver" 0 "$version_codes"; then
+						red_log "[!] $display failed: download failed for exact version $version"
+						rm -f "./download/$apk_name.apk"
+						continue
+					fi
+					;;
+				uptodown|apkcube|apkcombo)
+					red_log "[!] $display failed: exact-version arm64-v8a download method not confirmed; skipped"
+					continue
+					;;
+			 esac
 
-		case "$source" in
-			apkpure)
-				display="APKPure API"
-				if ! _apkpure_api_get "$pkg_name" "$apk_name" "$arch" "${versions[@]}"; then
-					red_log "[!] $display failed: no supported version downloaded"
-					rm -f "./download/$apk_name.apk" "./download/$apk_name.xapk"
-					continue
-				fi
-				;;
-			apkmirror)
-				list_url=$(jq -r --arg pkg "$pkg_name" '.apkmirror[$pkg].list_url // empty' "$apps_json")
-				if [[ -z "$list_url" ]]; then
-					green_log "[+] Trying $display: URL not confirmed"
-					red_log "[!] $display failed: URL not confirmed"
-					continue
-				fi
-				green_log "[+] Trying $display: $list_url"
-				if ! _get_apkmirror "$pkg_name" "$apk_name" "$pkg_type" "$arch" "$dpi" "$minver" 0 "$version_codes"; then
-					red_log "[!] $display failed: download failed for exact version $version"
-					rm -f "./download/$apk_name.apk"
-					continue
-				fi
-				;;
-			uptodown)
-				url=$(jq -r --arg pkg "$pkg_name" '.uptodown[$pkg].page_url // empty' "$apps_json")
-				if [[ -z "$url" ]]; then
-					green_log "[+] Trying $display: URL not confirmed"
-					red_log "[!] $display failed: URL not confirmed"
-					continue
-				fi
-				green_log "[+] Trying $display: $url"
-				red_log "[!] $display failed: exact-version arm64-v8a download method not confirmed; skipped"
+			if ! reason=$(_stock_check "./download/$apk_name.apk" "$pkg_name" "$version" "$arch"); then
+				red_log "[!] $display failed: $reason"
+				rm -f "./download/$apk_name.apk"
 				continue
-				;;
-			apkcube)
-				url=$(jq -r --arg pkg "$pkg_name" '.apkcube[$pkg].page_url // empty' "$apps_json")
-				if [[ -z "$url" ]]; then
-					green_log "[+] Trying $display: URL not confirmed"
-					red_log "[!] $display failed: URL not confirmed"
-					continue
-				fi
-				green_log "[+] Trying $display: $url"
-				red_log "[!] $display failed: exact-version arm64-v8a download method not confirmed; skipped"
-				continue
-				;;
-		esac
+			fi
 
-		if ! reason=$(_stock_check "./download/$apk_name.apk" "$pkg_name" "$version" "$arch"); then
-			red_log "[!] $display failed: $reason"
-			rm -f "./download/$apk_name.apk"
-			continue
-		fi
-
-		green_log "[+] Verified: $pkg_name $version $arch from $display"
-		rm -f "./download/$apk_name.xapk" "./download/$apk_name.apkm"
-		cache_key="stock-apk-$pkg_name-$version-$arch"
-		cache_file="$cache_dir/$cache_key.apk"
-		mkdir -p "$cache_dir"
-		cp -f "./download/$apk_name.apk" "$cache_file"
-		if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
-			printf 'stock_cache_key=%s\n' "$cache_key" >> "$GITHUB_OUTPUT"
-		fi
-		return 0
+			green_log "[+] Verified: $pkg_name $version $arch from $display"
+			rm -f "./download/$apk_name.xapk" "./download/$apk_name.apkm"
+			cache_key="stock-apk-$pkg_name-$version-$arch"
+			cache_file="$cache_dir/$cache_key.apk"
+			mkdir -p "$cache_dir"
+			cp -f "./download/$apk_name.apk" "$cache_file"
+			if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+				printf 'stock_cache_key=%s\n' "$cache_key" >> "$GITHUB_OUTPUT"
+			fi
+			return 0
+		done
 	done
 
 	red_log "[-] No verified stock APK for $pkg_name (supported versions: ${versions[*]}) $arch from any source"

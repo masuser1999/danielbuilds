@@ -13,6 +13,14 @@ on:
         type: choice
         options:
           - 'Reseam'
+          - 'MadKarma'
+          - 'Cossale'
+          - 'Gboard'
+      apps:
+        description: 'Optional comma-separated app names to build'
+        required: false
+        default: ''
+        type: string
   workflow_call:
     inputs:
       org:
@@ -42,6 +50,7 @@ jobs:
         env:
           PATCH_ORG: ${{ inputs.org }}
           PATCH_ORGS: ${{ inputs.orgs }}
+          PATCH_APPS: ${{ inputs.apps }}
         run: sh src/etc/patch-matrix.sh
 
   patch:

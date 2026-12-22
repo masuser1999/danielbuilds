@@ -13,10 +13,12 @@ jq -er '
             | {label: $provider.label, batch: ($provider.batch // ""),
                setup: ($provider.setup // ""), app: .value,
                target: {script: $provider.script, arg: .key}}]
+        | (if ($apps | length) > 0 then map(select(.app as $a | ($apps | index($a)) != null)) else . end)
         | ([.[] | select(.batch == "")
             | {name: (.app + " - " + .label), setup, targets: [.target]}]
            + batches("stable") + batches("beta"));
 
+    (env.PATCH_APPS // "" | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0))) as $apps
     . as $providers
     | ($providers | map(.choice)) as $known
     | (env.PATCH_ORGS // "[]" | if . == "" then "[]" else . end | fromjson) as $scheduled
