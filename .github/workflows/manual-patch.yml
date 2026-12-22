@@ -1,0 +1,147 @@
+name: 1. Manual Patch
+permissions: write-all
+env:
+  repository: ${{ github.repository }}
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+on:
+  workflow_dispatch:
+    inputs:
+      org:
+        description: 'Which "Morphe" patches do you want to patch?'
+        required: true
+        default: 'Morphe'
+        type: choice
+        options:
+          - 'Morphe'
+          - 'Morphe Beta'
+          - 'Reseam'
+          - 'Reseam Beta'
+          - 'RVX-lavinhoque33'
+          - 'RVX-lavinhoque33 Beta'
+          - 'RVE-anddea-stable'
+          - 'RVE-anddea-beta'
+          - 'Twitter Piko Stable'
+          - 'Twitter Piko Beta'
+          - 'DeRevanced'
+          - 'DeRevanced Beta'
+          - 'Loki'
+          - 'HushFacebook'
+          - 'HushFacebook Beta'
+          - 'HushMessenger'
+          - 'HushTumblr'
+          - 'HushThreads'
+          - 'Piko IG Lite'
+          - 'Prathxm Chess.com'
+          - 'bufferk Medium'
+          - 'hoo-dles'
+          - 'hoo-dles Beta'
+          - 'bufferk'
+          - 'bufferk Beta'
+          - 'heval99'
+          - 'heval99 Beta'
+          - 'arandomhooman'
+          - 'arandomhooman Beta'
+          - 'icysymmetra'
+          - 'icysymmetra Beta'
+          - 'docbt'
+          - 'docbt Beta'
+          - 'hxreborn'
+          - 'hxreborn Beta'
+          - 'kveld9 Moovit'
+          - 'browzomje'
+          - 'browzomje Beta'
+          - 'MightyMich'
+          - 'MightyMich Beta'
+          - 'Venus'
+          - 'Venus Beta'
+          - 'Bettercord'
+          - 'Bettercord Beta'
+          - 'bearinmindcat Gmail'
+          - 'rushiranpise'
+          - 'rushiranpise Beta'
+          - 'rushiforai Flightradar24'
+          - 'BadFella'
+          - 'BadFella Beta'
+          - 'jagjordi'
+          - 'jagjordi Beta'
+          - 'amfakh'
+          - 'amfakh Beta'
+          - 'rimixyz'
+          - 'rimixyz Beta'
+          - 'hyzor'
+          - 'hyzor Beta'
+          - 'hyzor Trakt'
+          - 'hyzor Trakt Beta'
+          - 'gearhead'
+          - 'gearhead Beta'
+          - 'forsigh'
+          - 'heval99 CamScanner Beta'
+          - 'Dropped Patches - indrastorms'
+  workflow_call:
+    inputs:
+      org:
+        type: string
+        required: false
+        default: ''
+      orgs:
+        description: JSON array of scheduled provider choices
+        type: string
+        required: false
+        default: '[]'
+    secrets:
+      TDL_BACKUP:
+        required: false
+jobs:
+  plan:
+    name: Plan patch jobs
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      has_jobs: ${{ steps.plan.outputs.has_jobs }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.0.2
+      - name: Plan isolated build targets (maximum 254 jobs)
+        id: plan
+        env:
+          PATCH_ORG: ${{ inputs.org }}
+          PATCH_ORGS: ${{ inputs.orgs }}
+        run: sh src/etc/patch-matrix.sh
+
+  patch:
+    name: Patch ${{ matrix.name }}
+    needs: plan
+    if: needs.plan.outputs.has_jobs == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.0.2
+      - name: Prepare patch tools and download services
+        uses: ./.github/actions/preparing
+        with:
+          install_python_deps: ${{ matrix.setup == 'rushiranpise' && 'true' || 'false' }}
+          install_usque: ${{ matrix.setup == 'rushiranpise' && 'true' || 'false' }}
+          python_requirements: src/build/helper/ggplay_dl/requirements.txt
+      - name: Check GitHub connectivity
+        id: check-gh
+        run: bash src/etc/connection.sh
+      - name: Check experimental support versions
+        id: experimental-check
+        if: steps.check-gh.outputs.internet_error == '0' && matrix.setup == 'experimental'
+        uses: ./.github/actions/experimental-check
+      - name: Build APKs for selected targets
+        id: patch
+        if: steps.check-gh.outputs.internet_error == '0'
+        env:
+          PATCH_TARGETS: ${{ toJSON(matrix.targets) }}
+          TDL_BACKUP: ${{ matrix.setup == 'piko' && secrets.TDL_BACKUP || '' }}
+          youtube_experimental_support: ${{ steps.experimental-check.outputs.youtube_experimental_support }}
+          youtube_music_experimental_support: ${{ steps.experimental-check.outputs.youtube_music_experimental_support }}
+          reddit_experimental_support: ${{ steps.experimental-check.outputs.reddit_experimental_support }}
+        run: bash src/build/patch-batch.sh
+      - name: Publish successfully built APKs
+        if: ${{ !cancelled() && steps.patch.outputs.has_apks == 'true' }}
+        uses: ./.github/actions/release

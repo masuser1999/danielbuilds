@@ -1,0 +1,31 @@
+name: 2. Check new patch
+permissions: write-all
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    name: Check scheduled patch releases
+    runs-on: ubuntu-latest
+    env:
+      repository: ${{ github.repository }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6.0.2
+      - name: Check scheduled providers and select missing or outdated APKs
+        id: select
+        run: bash src/etc/ci.sh
+    outputs:
+      orgs: ${{ steps.select.outputs.orgs }}
+
+  Patch:
+    name: Patch selected providers
+    needs: check
+    if: ${{ needs.check.outputs.orgs != '[]' && needs.check.outputs.orgs != '' }}
+    uses: ./.github/workflows/manual-patch.yml
+    secrets: inherit
+    with:
+      orgs: ${{ needs.check.outputs.orgs }}

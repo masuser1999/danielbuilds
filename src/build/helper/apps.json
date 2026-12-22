@@ -1,0 +1,277 @@
+{
+	"apkmirror": {
+		"ch.protonmail.android": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=protonmail-encrypted-email",
+			"example_url": "https://www.apkmirror.com/apk/proton-technologies-ag/protonmail-encrypted-email/proton-mail-encrypted-email-7-9-4-release/"
+		},
+		"ch.protonvpn.android": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=protonvpn-secure-and-free-vpn",
+			"example_url": "https://www.apkmirror.com/apk/proton-technologies-ag/protonvpn-secure-and-free-vpn/proton-vpn-fast-secure-vpn-5-18-18-0-release/"
+		},
+		"cn.wps.moffice_eng": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=wps-office-pdf",
+			"example_url": "https://www.apkmirror.com/apk/wps-software-pte-ltd/wps-office-pdf/wps-office-pdf-word-sheet-18-25-2-release/"
+		},
+		"com.adguard.android": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=adguard",
+			"example_url": "https://www.apkmirror.com/apk/adguard-software-limited/adguard/adguard-for-android-4-12-81-release/"
+		},
+		"com.adobe.reader": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=adobe-acrobat",
+			"example_url": "https://www.apkmirror.com/apk/adobe/adobe-acrobat/adobe-acrobat-reader-edit-pdf-25-8-0-release/",
+			"example_url2": "https://www.apkmirror.com/apk/adobe/adobe-acrobat/acrobat-reader-pdf-converter-26-12-0-51787-release/"
+		},
+		"com.alibaba.aliexpresshd": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=aliexpress-shopping-app",
+			"example_url": "https://www.apkmirror.com/apk/alibaba-mobile/aliexpress-shopping-app/aliexpress-shopping-app-8-180-1-release/"
+		},
+		"com.amazon.avod.thirdpartyclient": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=amazon-prime-video",
+			"example_url": "https://www.apkmirror.com/apk/amazon-mobile-llc/amazon-prime-video/amazon-prime-video-3-0-447-release/",
+			"grouped_version": true
+		},
+		"com.amazon.mShop.android.shopping": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=amazon-shopping",
+			"example_url": "https://www.apkmirror.com/apk/amazon-mobile-llc/amazon-shopping/amazon-shopping-32-19-0-100-release/"
+		},
+		"com.brave.browser": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=brave-browser",
+			"example_url": "https://www.apkmirror.com/apk/brave-software/brave-browser/brave-private-web-browser-vpn-1-92-140-release/"
+		},
+		"com.bilibili.app.in": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=bilibili",
+			"example_url": "https://www.apkmirror.com/apk/bilibili/bilibili/bilibili-3-20-2-release/"
+		},
+		"com.discord": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=discord-chat-for-gamers",
+			"example_url": "https://www.apkmirror.com/apk/discord/discord-chat-for-gamers/discord-talk-play-hang-out-327-12-stable-release/"
+		},
+		"com.dubox.drive": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=terabox-cloud-storage-cloud-backup-data-backup",
+			"example_url": "https://www.apkmirror.com/apk/flextech-inc/terabox-cloud-storage-cloud-backup-data-backup/terabox-1tb-cloud-ai-space-4-19-6-release/"
+		},
+		"com.duolingo": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=duolingo-duolingo",
+			"example_url": "https://www.apkmirror.com/apk/duolingo/duolingo-duolingo/duolingo-language-lessons-6-77-5-release/"
+		},
+		"com.eyecon.global": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=eyecon-caller-id-spam-block",
+			"example_url": "https://www.apkmirror.com/apk/eyecon-phone-dialer-contacts/eyecon-caller-id-spam-block/eyecon-caller-id-spam-block-4-2026-04-23-1145-release/"
+		},
+		"com.facebook.katana": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=facebook",
+			"example_url": "https://www.apkmirror.com/apk/facebook-2/facebook/facebook-490-0-0-63-82-release/"
+		},
+		"com.chess": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=chess-play-learn",
+			"example_url": "https://www.apkmirror.com/apk/chess-com/chess-play-learn/chess-play-and-learn-online-4-10-29-googleplay-release/"
+		},
+		"com.facebook.orca": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=messenger",
+			"example_url": "https://www.apkmirror.com/apk/facebook-2/messenger/facebook-messenger-560-0-0-55-69-release/"
+		},
+		"com.flightradar24free": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=flightradar24-flight-tracker-2",
+			"example_url": "https://www.apkmirror.com/apk/flightradar24-ab/flightradar24-flight-tracker-2/flightradar24-flight-tracker-11-12-0-release/"
+		},
+		"com.google.android.apps.magazines": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=google-news",
+			"example_url": "https://www.apkmirror.com/apk/google-inc/google-news/google-news-daily-headlines-5-158-0-908428942-release/"
+		},
+		"com.google.android.apps.photos": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=photos",
+			"example_url": "https://www.apkmirror.com/apk/google-inc/photos/google-photos-7-74-0-910345644-release/"
+		},
+		"com.google.android.apps.recordero": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=google-recorder",
+			"example_url": "https://www.apkmirror.com/apk/google-inc/google-recorder/google-recorder-4-2-20260409-906192856-release/"
+		},
+		"com.google.android.apps.youtube.music": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=youtube-music",
+			"example_url": "https://www.apkmirror.com/apk/google-inc/youtube-music/youtube-music-9-17-51-release/"
+		},
+		"com.google.android.gm": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=gmail",
+			"example_url": "https://www.apkmirror.com/apk/google-inc/gmail/gmail-2026-11-02-1012472355-release-release/"
+		},
+		"com.google.android.youtube": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=youtube",
+			"example_url": "https://www.apkmirror.com/apk/google-inc/youtube/youtube-21-18-168-release/"
+		},
+		"com.instagram.android": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=instagram-instagram",
+			"example_url": "https://www.apkmirror.com/apk/instagram/instagram-instagram/instagram-428-0-0-47-67-release/"
+		},
+		"com.instagram.barcelona": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=threads-an-instagram-app",
+			"example_url": "https://www.apkmirror.com/apk/instagram/threads-an-instagram-app/threads-428-0-0-46-66-release/"
+		},
+		"com.intsig.camscanner": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=camscanner-phone-pdf-creator",
+			"example_url": "https://www.apkmirror.com/apk/intsig-pte/camscanner-phone-pdf-creator/camscanner-scanner-pdf-maker-7-20-0-2606230000-release/"
+		},
+		"com.michaldrabik.showly2": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=showly",
+			"example_url": "https://www.apkmirror.com/apk/trakt/showly/showly-track-shows-movies-3-73-0-release/"
+		},
+		"com.microblink.photomath": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=photomath",
+			"example_url": "https://www.apkmirror.com/apk/google-inc/photomath/photomath-8-47-1-release/"
+		},
+		"com.medium.reader": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=medium",
+			"example_url": "https://www.apkmirror.com/apk/a-medium-corporation/medium/medium-4-5-1223215-release/"
+		},
+		"com.paget96.batteryguru": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=battery-guru-health-saver",
+			"example_url": "https://www.apkmirror.com/apk/paget96/battery-guru-health-saver/battery-guru-battery-health-2-4-8-1-release/"
+		},
+		"com.psiphon3.subscription": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=psiphon-pro-the-internet-freedom-vpn",
+			"example_url": "https://www.apkmirror.com/apk/psiphon-inc/psiphon-pro-the-internet-freedom-vpn/psiphon-vpn-freedom-online-479-release/"
+		},
+		"com.pinterest": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=pinterest-one-destination-for-a-world-of-inspiration",
+			"example_url": "https://www.apkmirror.com/apk/pinterest/pinterest-one-destination-for-a-world-of-inspiration/pinterest-14-41-0-release/"
+		},
+		"com.rarlab.rar": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=rar",
+			"example_url": "https://www.apkmirror.com/apk/rarlab-published-by-win-rar-gmbh/rar/rar-7-20-build131-release/"
+		},
+		"com.reddit.frontpage": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=reddit",
+			"example_url": "https://www.apkmirror.com/apk/redditinc/reddit/reddit-2026-18-0-release/"
+		},
+		"com.shazam.android": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=shazam",
+			"example_url": "https://www.apkmirror.com/apk/apple-inc/shazam/shazam-find-music-concerts-16-68-0-release/",
+			"example_url2": "https://www.apkmirror.com/apk/apple-inc-2/shazam/shazam-find-music-concerts-16-68-0-release/",
+			"strip_version_suffix": true
+		},
+		"com.soundcloud.android": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=soundcloud-soundcloud",
+			"example_url": "https://www.apkmirror.com/apk/soundcloud/soundcloud-soundcloud/soundcloud-play-music-songs-2026-04-30-release-release/"
+		},
+		"com.teslacoilsw.launcher": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=nova-launcher",
+			"example_url": "https://www.apkmirror.com/apk/instabridge-sweden-ab/nova-launcher/nova-launcher-home-screen-90200-9-0-2-release/"
+		},
+		"com.ticktick.task": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=ticktick-to-do-list-with-reminder-day-planner",
+			"example_url": "https://www.apkmirror.com/apk/ticktick-limited/ticktick-to-do-list-with-reminder-day-planner/ticktickto-do-list-calendar-8-2-0-0-release/"
+		},
+		"com.truecaller": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=truecaller-caller-id-block",
+			"example_url": "https://www.apkmirror.com/apk/true-software-scandinavia-ab/truecaller-caller-id-block/truecaller-trusted-caller-id-26-17-6-release/",
+			"example_url2": "https://www.apkmirror.com/apk/true-software-scandinavia-ab/truecaller-caller-id-block/truecaller-spam-call-blocker-26-45-5-release/"
+		},
+		"com.tumblr": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=tumblr",
+			"example_url": "https://www.apkmirror.com/apk/tumblr-inc/tumblr/tumblr-social-media-art-47-4-1-100-release/",
+			"example_url2": "https://www.apkmirror.com/apk/tumblr-inc/tumblr/tumblr-social-media-art-blog-44-4-0-108-release/"
+		},
+		"com.tuya.smartlife": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=smart-life-smart-living",
+			"example_url": "https://www.apkmirror.com/apk/volcano-technology-limited/smart-life-smart-living/smartlife-smart-living-7-13-3-release/",
+			"example_url2": "https://www.apkmirror.com/apk/volcano-technology-limited/smart-life-smart-living/smart-life-smart-living-7-11-3-release/",
+			"strip_version_suffix": true
+		},
+		"com.twitter.android": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=twitter",
+			"example_url": "https://www.apkmirror.com/apk/x-corp/twitter/x-12-19-1-release-0-release/",
+			"example_url2": "https://www.apkmirror.com/apk/x-corp/twitter/x-12-24-0-prod-02-release/",
+			"example_url3": "https://www.apkmirror.com/apk/x-corp/twitter/x-12-39-0-beta-02-release/"
+		},
+		"com.viber.voip": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=viber",
+			"example_url": "https://www.apkmirror.com/apk/viber-media-s-a-r-l/viber/rakuten-viber-messenger-27-8-1-0-release/"
+		},
+		"com.ss.android.ugc.trill": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=tik-tok",
+			"example_url": "https://www.apkmirror.com/apk/tiktok-pte-ltd/tik-tok/tiktok-43-8-3-2-release/"
+		},
+		"com.waze": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=waze-gps-maps-traffic-alerts-live-navigation",
+			"example_url": "https://www.apkmirror.com/apk/waze/waze-gps-maps-traffic-alerts-live-navigation/waze-navigation-live-traffic-5-21-0-0-release/"
+		},
+		"com.whatsapp": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=whatsapp-messenger",
+			"example_url": "https://www.apkmirror.com/apk/whatsapp-inc/whatsapp-messenger/whatsapp-2-26-46-82-release/",
+			"example_url2": "https://www.apkmirror.com/apk/whatsapp-inc/whatsapp-messenger/whatsapp-messenger-2-26-46-82-release/"
+		},
+		"com.windscribe.vpn": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=windscribe-vpn",
+			"example_url": "https://www.apkmirror.com/apk/windscribe/windscribe-vpn/windscribe-fast-secure-vpn-4-1-2274-release/"
+		},
+		"com.zhiliaoapp.musically": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=tik-tok-including-musical-ly",
+			"example_url": "https://www.apkmirror.com/apk/tiktok-pte-ltd/tik-tok-including-musical-ly/tiktok-46-9-1-release/"
+		},
+		"com.zing.zalo": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=zalo",
+			"example_url": "https://www.apkmirror.com/apk/zalo-group/zalo/zalo-26-07-01-release/"
+		},
+		"ginlemon.flowerfree": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=smart-launcher",
+			"example_url": "https://www.apkmirror.com/apk/smart-launcher-team/smart-launcher/smart-launcher-6-%e2%80%a7-home-screen-6-6-build-010-release/"
+		},
+		"jp.pxv.android": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=pixiv",
+			"example_url": "https://www.apkmirror.com/apk/pixiv-inc/pixiv/pixiv-6-180-1-release/"
+		},
+		"com.tradingview.tradingviewapp": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=tradingview-stock-charts-forex-bitcoin-price",
+			"example_url": "https://www.apkmirror.com/apk/tradingview-inc/tradingview-stock-charts-forex-bitcoin-price/tradingview-track-all-markets-1-20-77-0-1002295-release/"
+		},
+		"com.tranzmate": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=moovit-bus-train-live-info",
+			"example_url": "https://www.apkmirror.com/apk/moovit/moovit-bus-train-live-info/moovit-your-transit-tracker-5-204-1-1814-release/"
+		},
+		"net.techet.netanalyzerlite.an": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=network-analyzer",
+			"example_url": "https://www.apkmirror.com/apk/jiri-techet/network-analyzer/network-analyzer-5-1-release/"
+		},
+		"nextapp.fx": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=fx-file-explorer",
+			"example_url": "https://www.apkmirror.com/apk/nextapp-inc/fx-file-explorer/fx-file-explorer-9-1-0-0-release/",
+			"example_url2": "https://www.apkmirror.com/apk/nextapp-inc/fx-file-explorer/fx-file-explorer-9-1-0-8-release/"
+		},
+		"org.telegram.messenger": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=telegram",
+			"example_url": "https://www.apkmirror.com/apk/telegram-fz-llc/telegram/telegram-12-10-6-release/"
+		},
+		"pl.solidexplorer2": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=solid-explorer-file-manager",
+			"example_url": "https://www.apkmirror.com/apk/neatbytes/solid-explorer-file-manager/solid-explorer-file-manager-3-4-10-release/"
+		},
+		"tv.twitch.android.app": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=twitch",
+			"example_url": "https://www.apkmirror.com/apk/twitch-interactive-inc/twitch/twitch-live-streaming-29-3-1-release/"
+		},
+		"yqtrack.app": {
+			"list_url": "https://www.apkmirror.com/uploads/?appcategory=all-in-one-package-tracking",
+			"example_url": "https://www.apkmirror.com/apk/17track/all-in-one-package-tracking/17track-package-tracker-3-1-6899-release/"
+		},
+		"com.google.android.projection.gearhead": {
+			"list_url": "https://www.apkmirror.com/apk/google-inc/android-auto/"
+		},
+		"tv.trakt.trakt": {
+			"list_url": "https://www.apkmirror.com/apk/trakt/trakt/",
+			"example_url": "https://www.apkmirror.com/apk/trakt/trakt/trakt-tv-shows-movies-3-31-0-release/"
+		}
+	},
+	"apkpure": {
+		"com.medium.reader": {
+			"download_url": "https://apkpure.net/medium/com.medium.reader/download/"
+		},
+		"com.intsig.camscanner": {
+			"download_url": "https://apkpure.net/camscanner-scanner-pdf-maker/com.intsig.camscanner/download/"
+		},
+		"com.strava": {
+			"download_url": "https://apkpure.com/strava-run-hike-android-exercise-laugh/com.strava/downloading/"
+		},
+		"com.zing.zalo": {
+			"download_url": "https://apkpure.com/zalo/com.zing.zalo/downloading/"
+		}
+	}
+}
