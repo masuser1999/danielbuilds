@@ -2,7 +2,7 @@
   {
     "choice": "Reseam", "label": "Reseam Stable",
     "script": "reseam.sh",
-    "targets": {"1": "YouTube"},
+    "targets": {"1": "YouTube", "2": "YouTube Music", "3": "Reddit", "4": "Twitter", "5": "Pinterest", "6": "Instagram"},
     "check": {"repo": "Reseam/patches", "mode": "patch-stable",
       "assets": ["youtube-arm64-v8a-reseam.apk"]}
   }
