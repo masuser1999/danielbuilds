@@ -21,7 +21,7 @@ while IFS= read -r target; do
     dir=$(mktemp -d "$work/target.XXXXXX")
     cp -a src "$dir/"
     echo "::group::Patch $script $arg"
-    if (cd "$dir" && bash "src/build/$script" ${arg:+"$arg"}); then
+    if (cd "$dir" && STOCK_CACHE_DIR="$root/.stock-cache" bash "src/build/$script" ${arg:+"$arg"}); then
         apks=("$dir"/release/*.apk)
         if ((${#apks[@]})); then
             mv "${apks[@]}" "$root/release/"

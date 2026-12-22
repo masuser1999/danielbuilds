@@ -261,6 +261,9 @@
 		}
 	},
 	"apkpure": {
+		"com.google.android.youtube": {
+			"download_url": "https://apkpure.net/youtube-app/com.google.android.youtube/download/"
+		},
 		"com.medium.reader": {
 			"download_url": "https://apkpure.net/medium/com.medium.reader/download/"
 		},

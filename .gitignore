@@ -1,0 +1,2 @@
+# Verified stock APK cache used by build jobs (never commit stock APKs)
+.stock-cache/

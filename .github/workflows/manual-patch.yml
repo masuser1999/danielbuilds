@@ -68,6 +68,13 @@ jobs:
         id: experimental-check
         if: steps.check-gh.outputs.internet_error == '0' && matrix.setup == 'experimental'
         uses: ./.github/actions/experimental-check
+      - name: Restore verified stock APK cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .stock-cache
+          key: stock-apk-restore-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            stock-apk-
       - name: Build APKs for selected targets
         id: patch
         if: steps.check-gh.outputs.internet_error == '0'
@@ -78,6 +85,12 @@ jobs:
           youtube_music_experimental_support: ${{ steps.experimental-check.outputs.youtube_music_experimental_support }}
           reddit_experimental_support: ${{ steps.experimental-check.outputs.reddit_experimental_support }}
         run: bash src/build/patch-batch.sh
+      - name: Save verified stock APK cache
+        if: ${{ always() && steps.patch.outputs.stock_cache_key != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: .stock-cache
+          key: ${{ steps.patch.outputs.stock_cache_key }}
       - name: Publish successfully built APKs
         if: ${{ !cancelled() && steps.patch.outputs.has_apks == 'true' }}
         uses: ./.github/actions/release

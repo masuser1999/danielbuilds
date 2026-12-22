@@ -484,6 +484,146 @@ verify_stock_apk() {
 	green_log "[+] Verified $pkg_name $selected_version $*"
 }
 
+# ---------------------------------------------------------------------------
+# Verified stock APK fallback chain:
+#   verified cache -> APKPure -> APKMirror -> Uptodown -> APKCUBE
+# The cache folder ($STOCK_CACHE_DIR, restored and saved by the GitHub Actions
+# cache) is written only after the APK passes package, exact version and
+# architecture checks. Uptodown and APKCUBE stay disabled until a confirmed
+# exact-version arm64-v8a download method exists for a package.
+# ---------------------------------------------------------------------------
+_stock_check() {
+	local apk=$1 pkg_name=$2 selected_version=$3 arch=$4
+	local aapt badging
+	[[ -s "$apk" ]] || { echo "downloaded file is empty"; return 1; }
+	_is_archive "$apk" || { echo "downloaded file is not a ZIP/APK"; return 1; }
+	[[ -n "${ANDROID_HOME:-}" && -d "$ANDROID_HOME/build-tools" ]] || { echo "no Android build-tools (aapt) to verify APK"; return 1; }
+	aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n1)
+	[[ -x "$aapt" ]] || { echo "aapt not found"; return 1; }
+	badging=$("$aapt" dump badging "$apk" 2>/dev/null) || { echo "APK is invalid (aapt cannot read it)"; return 1; }
+	grep '^package:' <<< "$badging" | grep -Fq "package: name='$pkg_name' " || { echo "package name mismatch (wanted $pkg_name)"; return 1; }
+	grep '^package:' <<< "$badging" | grep -Fq " versionName='$selected_version'" || { echo "version mismatch (wanted $selected_version)"; return 1; }
+	grep '^native-code:' <<< "$badging" | grep -Fq "'$arch'" || { echo "architecture $arch missing in APK"; return 1; }
+	return 0
+}
+
+get_apk_verified() {
+	local pkg_name=$1 apk_name=$2
+	local pkg_type=${3:-apk} arch=${4:-arm64-v8a} dpi=${5:-} minver=${6:-}
+	local version_codes=${7:-}
+	local apps_json="./src/build/helper/apps.json"
+	local cache_dir="${STOCK_CACHE_DIR:-./.stock-cache}"
+	local source display url base_url list_url reason cache_file cache_key
+
+	detect_version "$pkg_name" || return 1
+	version=$(printf '%s\n' "$version" "$prefer_version" | sort -V | tail -n1)
+	unset prefer_version
+	export version
+	if [[ -z "$version" ]]; then
+		red_log "[-] No exact supported version found for $pkg_name; refusing to download latest"
+		return 1
+	fi
+
+	cache_key="stock-apk-$pkg_name-$version-$arch"
+	cache_file="$cache_dir/$cache_key.apk"
+	if [[ -s "$cache_file" ]]; then
+		green_log "[+] Trying cache: hit"
+		mkdir -p ./download
+		cp -f "$cache_file" "./download/$apk_name.apk"
+		if _stock_check "./download/$apk_name.apk" "$pkg_name" "$version" "$arch" > /dev/null; then
+			green_log "[+] Verified: $pkg_name $version $arch from cache"
+			return 0
+		fi
+		red_log "[!] Cache failed verification; removed: $cache_key"
+		rm -f "$cache_file" "./download/$apk_name.apk"
+	else
+		green_log "[+] Trying cache: miss"
+	fi
+
+	for source in apkpure apkmirror uptodown apkcube; do
+		case "$source" in
+			apkpure) display="APKPure" ;;
+			apkmirror) display="APKMirror" ;;
+			uptodown) display="Uptodown" ;;
+			apkcube) display="APKCUBE" ;;
+		esac
+		rm -f "./download/$apk_name.apk" "./download/$apk_name.xapk"
+
+		case "$source" in
+			apkpure)
+				base_url=$(jq -r --arg pkg "$pkg_name" '.apkpure[$pkg].download_url // empty' "$apps_json")
+				if [[ -z "$base_url" ]]; then
+					green_log "[+] Trying $display: URL not confirmed"
+					red_log "[!] $display failed: URL not confirmed"
+					continue
+				fi
+				url="${base_url%/}/$version"
+				green_log "[+] Trying $display: $url"
+				if ! get_apkpure "$pkg_name" "$apk_name" "bundle" "$version"; then
+					red_log "[!] $display failed: download failed for exact version $version"
+					rm -f "./download/$apk_name.apk" "./download/$apk_name.xapk"
+					continue
+				fi
+				;;
+			apkmirror)
+				list_url=$(jq -r --arg pkg "$pkg_name" '.apkmirror[$pkg].list_url // empty' "$apps_json")
+				if [[ -z "$list_url" ]]; then
+					green_log "[+] Trying $display: URL not confirmed"
+					red_log "[!] $display failed: URL not confirmed"
+					continue
+				fi
+				green_log "[+] Trying $display: $list_url"
+				if ! _get_apkmirror "$pkg_name" "$apk_name" "$pkg_type" "$arch" "$dpi" "$minver" 0 "$version_codes"; then
+					red_log "[!] $display failed: download failed for exact version $version"
+					rm -f "./download/$apk_name.apk"
+					continue
+				fi
+				;;
+			uptodown)
+				url=$(jq -r --arg pkg "$pkg_name" '.uptodown[$pkg].page_url // empty' "$apps_json")
+				if [[ -z "$url" ]]; then
+					green_log "[+] Trying $display: URL not confirmed"
+					red_log "[!] $display failed: URL not confirmed"
+					continue
+				fi
+				green_log "[+] Trying $display: $url"
+				red_log "[!] $display failed: exact-version arm64-v8a download method not confirmed; skipped"
+				continue
+				;;
+			apkcube)
+				url=$(jq -r --arg pkg "$pkg_name" '.apkcube[$pkg].page_url // empty' "$apps_json")
+				if [[ -z "$url" ]]; then
+					green_log "[+] Trying $display: URL not confirmed"
+					red_log "[!] $display failed: URL not confirmed"
+					continue
+				fi
+				green_log "[+] Trying $display: $url"
+				red_log "[!] $display failed: exact-version arm64-v8a download method not confirmed; skipped"
+				continue
+				;;
+		esac
+
+		if ! reason=$(_stock_check "./download/$apk_name.apk" "$pkg_name" "$version" "$arch"); then
+			red_log "[!] $display failed: $reason"
+			rm -f "./download/$apk_name.apk"
+			continue
+		fi
+
+		green_log "[+] Verified: $pkg_name $version $arch from $display"
+		rm -f "./download/$apk_name.xapk" "./download/$apk_name.apkm"
+		mkdir -p "$cache_dir"
+		cp -f "./download/$apk_name.apk" "$cache_file"
+		if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+			printf 'stock_cache_key=%s\n' "$cache_key" >> "$GITHUB_OUTPUT"
+		fi
+		return 0
+	done
+
+	red_log "[-] No verified stock APK for $pkg_name $version $arch from any source"
+	rm -f "./download/$apk_name.apk"
+	return 1
+}
+
 # Optional seventh argument: apkmirror (default), apkpure or apkpure-first.
 # APKPure modes verify a standalone APK against the selected version and architecture.
 get_apk() {
