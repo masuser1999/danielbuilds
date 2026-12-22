@@ -989,6 +989,52 @@ _get_apkmirror() {
 	fi
 }
 
+# Find the APKPure download link in a fetched page.
+# Sets global download_url on success and returns 1 when no link is found.
+_apkpure_extract_link() {
+	local page_html=$1 origin=$2 link
+	link=$(echo "$page_html" | $pup 'a#download_link attr{href}' | head -1)
+	if [[ -z "$link" ]]; then
+		link=$(echo "$page_html" | grep -oP '<a[^>]+id="download_link"[^>]+href="\Khttps://[^"]+' | head -1)
+	fi
+	if [[ -z "$link" ]]; then
+		link=$(echo "$page_html" | grep -oE '<a[^>]+id="download_link"[^>]*>' | grep -oE 'href="[^"]+"' | head -1 | sed -E 's/^href="//; s/"$//')
+	fi
+	if [[ -z "$link" ]]; then
+		link=$(echo "$page_html" | $pup 'a.download_apk_news attr{href}' | head -1)
+	fi
+	if [[ -z "$link" ]]; then
+		link=$(echo "$page_html" | grep -oE 'href="[^"]*(download\.pureapk\.com|d\.apkpure\.(com|net)/b/|versionCode=)[^"]*"' | head -1 | sed -E 's/^href="//; s/"$//')
+	fi
+	if [[ -z "$link" ]]; then
+		link=$(echo "$page_html" | $pup 'a.is-download attr{href}' | head -1)
+	fi
+	[[ -n "$link" ]] || return 1
+	link=$(printf '%s' "$link" | sed 's/&amp;/\&/g')
+	[[ "$link" == //* ]] && link="https:$link"
+	[[ "$link" == /* ]] && link="$origin$link"
+	download_url=$link
+}
+
+# Print a URL without its query string, so no signed token is logged.
+_apkpure_safe_url() {
+	printf '%s' "$1" | sed -E 's/\?.*$//'
+}
+
+# Log up to 5 hrefs with download/apk/xapk from the page to diagnose layout changes.
+_apkpure_log_candidates() {
+	local cands line
+	cands=$(echo "$1" | grep -oE 'href="[^"]*(download|apk|xapk)[^"]*"' | sed -E 's/^href="//; s/"$//' | sed -E 's/\?.*$//' | awk 'NF && !seen[$0]++' | head -5)
+	if [[ -z "$cands" ]]; then
+		yellow_log "[!] APKPure href candidates: none"
+		return 0
+	fi
+	yellow_log "[!] APKPure href candidates:"
+	while IFS= read -r line; do
+		yellow_log "    $line"
+	done <<< "$cands"
+}
+
 # The optional fourth argument is the version already selected by get_apk.
 get_apkpure() {
 	local pkg_name=$1 apk_name=$2 pkg_type=${3:-apk}
@@ -1002,6 +1048,9 @@ get_apkpure() {
 		red_log "[-] Package $pkg_name not found in apps.json (apkpure)"
 		return 1
 	fi
+
+	local site_origin
+	site_origin=$(printf '%s' "$base_download_url" | sed -E 's#^(https?://[^/]+).*#\1#')
 
 	if [[ $# -ge 4 ]]; then
 		version=$4
@@ -1036,14 +1085,12 @@ get_apkpure() {
 	green_log "[+] Version: $version"
 
 	local download_url
-	download_url=$(echo "$html" | $pup 'a#download_link attr{href}' | head -1)
-	[[ -z "$download_url" ]] && \
-		download_url=$(echo "$html" | grep -oP '<a[^>]+id="download_link"[^>]+href="\Khttps://[^"]+' | head -1)
-
-	if [[ -z "$download_url" ]]; then
+	if ! _apkpure_extract_link "$html" "$site_origin"; then
 		red_log "[-] Could not find download link on APKPure"
+		_apkpure_log_candidates "$html"
 		return 1
 	fi
+	green_log "[+] APKPure download link: $(_apkpure_safe_url "$download_url")"
 	echo "$download_url"
 
 	local dl_ok=0 attempt
@@ -1067,13 +1114,12 @@ get_apkpure() {
 		yellow_log "[!] Download attempt $attempt/3 returned invalid content (Cloudflare), refreshing session"
 		rm -f "./download/$base_apk"
 		_cf_get "$dl_page_url" || return 1
-		download_url=$(echo "$html" | $pup 'a#download_link attr{href}' | head -1)
-		[[ -z "$download_url" ]] && \
-			download_url=$(echo "$html" | grep -oP '<a[^>]+id="download_link"[^>]+href="\Khttps://[^"]+' | head -1)
-		if [[ -z "$download_url" ]]; then
+		if ! _apkpure_extract_link "$html" "$site_origin"; then
 			red_log "[-] Could not find download link on APKPure"
+			_apkpure_log_candidates "$html"
 			return 1
 		fi
+		green_log "[+] APKPure download link: $(_apkpure_safe_url "$download_url")"
 	done
 
 	if [[ "$dl_ok" -eq 1 ]]; then
