@@ -366,6 +366,36 @@ detect_version_reseam() {
 	fi
 }
 
+# List all versions supported by the loaded patch bundle, newest to oldest.
+list_supported_versions() {
+	local pkg_name=$1 versions="" reseam_cli="./reseam-linux-x64" patches_bundle
+	case "$(patch_format)" in
+		morphe)
+			versions=$(list_versions_morphe "$pkg_name" 2> /dev/null)
+			;;
+		reseam)
+			patches_bundle=$(ls ./*.reseam 2> /dev/null | head -n1)
+			[ -f "$reseam_cli" ] && chmod +x "$reseam_cli" 2> /dev/null
+			if [ -n "$patches_bundle" ] && [ -x "$reseam_cli" ]; then
+				versions=$("$reseam_cli" bundle list "$patches_bundle" --json 2> /dev/null | jq -r --arg pkg "$pkg_name" '
+					[.patches[] | (.compatibility.packages // [])[] | select(.package == $pkg) | .versions[] | split(" ")[0]]
+					| unique | .[]
+				' 2> /dev/null)
+				if [ -z "$versions" ]; then
+					versions=$("$reseam_cli" bundle list "$patches_bundle" 2> /dev/null | awk -v pkg="$pkg_name" -F'[()]' '
+						/packages: / && index($0, " " pkg " (") {
+							n = split($2, list, ", *")
+							for (i = 1; i <= n; i++) { split(list[i], part, " "); if (part[1] ~ /^[0-9]/) print part[1] }
+						}
+					')
+				fi
+			fi
+			;;
+	esac
+	[ -n "$versions" ] || return 0
+	printf '%s\n' "$versions" | sed 's/[[:space:]]*$//' | sed '/^$/d' | sort -Vru
+}
+
 patch_format() {
 	if [ -n "$(ls ./*.mpp 2> /dev/null | head -n1)" ]; then
 		echo "morphe"
@@ -507,6 +537,199 @@ _stock_check() {
 	return 0
 }
 
+# Fetch the APKPure app version list (protobuf) into a file.
+_apkpure_api_fetch() {
+	local pkg_name=$1 out_file=$2
+	curl -s --max-time 60 \
+		"https://api.pureapk.com/m/v3/cms/app_version?hl=en-US&package_name=$pkg_name" \
+		-H "user-agent: APKPure/3.20.77 (Linux; Android 12)" \
+		-H "x-sv: 31" -H "x-abis: x86_64,arm64-v8a" -H "x-gp: 1" -H "x-cv: 3172501" \
+		-o "$out_file" || return 1
+	[[ -s "$out_file" ]]
+}
+
+# Convert the APKPure API reply to TSV:
+# package, version, versionCode, format, download_url, mirror_url
+_apkpure_api_tsv() {
+	perl - "$1" <<'APKPURE_PERL'
+use strict;
+use warnings;
+local $/;
+my $file = shift @ARGV;
+open(my $fh, '<:raw', $file) or exit 1;
+my $buf = <$fh>;
+close $fh;
+sub pvarint {
+    my ($b, $p) = @_;
+    my ($v, $s) = (0, 0);
+    while ($$p < length($b)) {
+        my $c = ord(substr($b, $$p, 1));
+        $$p++;
+        $v |= ($c & 0x7f) << $s;
+        return $v if !($c & 0x80);
+        $s += 7;
+        die "varint" if $s > 63;
+    }
+    die "varint";
+}
+sub pfields {
+    my ($b) = @_;
+    my $p = 0;
+    my @f;
+    while ($p < length($b)) {
+        my $key = pvarint($b, \$p);
+        my $num = $key >> 3;
+        my $wire = $key & 7;
+        die "num" if $num == 0;
+        my $v;
+        if ($wire == 0) {
+            $v = pvarint($b, \$p);
+        } elsif ($wire == 1) {
+            $v = substr($b, $p, 8); $p += 8;
+        } elsif ($wire == 2) {
+            my $len = pvarint($b, \$p);
+            $v = substr($b, $p, $len); $p += $len;
+        } elsif ($wire == 5) {
+            $v = substr($b, $p, 4); $p += 4;
+        } else {
+            die "wire";
+        }
+        push @f, [$num, $wire, $v];
+    }
+    return \@f;
+}
+sub pbytes {
+    my ($f, $n) = @_;
+    return map { $_->[2] } grep { $_->[0] == $n && $_->[1] == 2 } @$f;
+}
+eval {
+    my $root = pfields($buf);
+    my ($resp) = pbytes($root, 1); die "resp" unless defined $resp;
+    my $rm = pfields($resp);
+    my ($body) = pbytes($rm, 7); die "body" unless defined $body;
+    my $bm = pfields($body);
+    for my $sec (pbytes($bm, 2)) {
+        my $sm = eval { pfields($sec) }; next unless $sm;
+        my ($name) = pbytes($sm, 1);
+        next unless defined $name && $name eq 'version_list';
+        my ($cont) = pbytes($sm, 3); next unless defined $cont;
+        my $cm = eval { pfields($cont) }; next unless $cm;
+        for my $rec (pbytes($cm, 2)) {
+            my $r = eval { pfields($rec) }; next unless $r;
+            my ($pkg) = pbytes($r, 4);
+            my ($vc) = pbytes($r, 5);
+            my ($ver) = pbytes($r, 6);
+            my ($d24) = pbytes($r, 24);
+            next unless defined $ver && defined $d24;
+            my $dm = eval { pfields($d24) }; next unless $dm;
+            my ($fmt) = pbytes($dm, 8);
+            my ($url) = pbytes($dm, 9);
+            my ($mirror) = pbytes($dm, 10);
+            next unless defined $url;
+            $url =~ s/[\r\n\t]//g;
+            $mirror = defined $mirror ? $mirror : '';
+            $mirror =~ s/[\r\n\t]//g;
+            printf "%s\t%s\t%s\t%s\t%s\t%s\n", ($pkg // ''), $ver, ($vc // ''), ($fmt // ''), $url, $mirror;
+        }
+    }
+};
+exit($@ ? 1 : 0);
+APKPURE_PERL
+}
+
+# Download one APKPure API link: direct mirror, signed link, then a signed link with Cloudflare session cookies.
+_apkpure_api_download() {
+	local url=$1 mirror=$2 dest=$3
+	local ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+	if [[ -n "$mirror" ]]; then
+		rm -f "$dest"
+		curl -s -L --max-time 900 -A "$ua" -o "$dest" "$mirror" > /dev/null 2>&1 || true
+		_is_archive "$dest" && return 0
+	fi
+	rm -f "$dest"
+	curl -s -L --max-time 900 -A "$ua" -o "$dest" "$url" > /dev/null 2>&1 || true
+	_is_archive "$dest" && return 0
+	if _fs_get "https://apkpure.com/" > /dev/null 2>&1 && [[ -n "${FS_COOKIES:-}" ]]; then
+		rm -f "$dest"
+		wget -q -O "$dest" --header="User-Agent: $user_agent" --header="Accept: */*" --header="Referer: https://apkpure.com/" --header="Cookie: $FS_COOKIES" --timeout=120 --tries=1 "$url" > /dev/null 2>&1 || true
+		_is_archive "$dest" && return 0
+	fi
+	rm -f "$dest"
+	return 1
+}
+
+# Try the APKPure API for every supported version (newest first).
+# On success sets global version and leaves the verified APK at ./download/$apk_name.apk.
+_apkpure_api_get() {
+	local pkg_name=$1 apk_name=$2 arch=$3
+	shift 3
+	local versions=("$@")
+	local api_file tsv v fmt url mirror rows target reason
+	api_file=$(mktemp)
+	tsv=$(mktemp)
+	if ! _apkpure_api_fetch "$pkg_name" "$api_file"; then
+		red_log "[!] APKPure API: no reply for package $pkg_name"
+		rm -f "$api_file" "$tsv"
+		return 1
+	fi
+	if ! _apkpure_api_tsv "$api_file" > "$tsv" 2> /dev/null || [[ ! -s "$tsv" ]]; then
+		red_log "[!] APKPure API: could not read version list for package $pkg_name"
+		rm -f "$api_file" "$tsv"
+		return 1
+	fi
+	rm -f "$api_file"
+	for v in "${versions[@]}"; do
+		green_log "[+] Trying APKPure API: $v"
+		rows=$(awk -F'\t' -v pkg="$pkg_name" -v ver="$v" '$1 == pkg && $2 == ver && ($4 == "XAPK" || $4 == "APK") { print $4 "\t" $5 "\t" $6 }' "$tsv")
+		if [[ -z "$rows" ]]; then
+			yellow_log "[!] APKPure API: $v not present"
+			continue
+		fi
+		rows=$(printf '%s\n' "$rows" | awk -F'\t' '{ print ($1 == "XAPK" ? 0 : 1) "\t" $0 }' | sort -s -k1,1n | cut -f2-)
+		while IFS=$'\t' read -r fmt url mirror; do
+			[[ -n "$url" ]] || continue
+			rm -f "./download/$apk_name.apk" "./download/$apk_name.xapk" "./download/$apk_name.merged.apk"
+			if [[ "$fmt" == "XAPK" ]]; then
+				target="./download/$apk_name.xapk"
+			else
+				target="./download/$apk_name.apk"
+			fi
+			green_log "[+] APKPure API: downloading $v ($fmt)"
+			if ! _apkpure_api_download "$url" "$mirror" "$target"; then
+				red_log "[!] APKPure API: $v ($fmt) download failed"
+				rm -f "$target"
+				continue
+			fi
+			if unzip -l "$target" 2> /dev/null | grep -q '\.apk$'; then
+				if ! java -jar $APKEditor m -i "$target" -o "./download/$apk_name.merged.apk" > /dev/null 2>&1; then
+					red_log "[!] APKPure API: $v ($fmt) merge failed"
+					rm -f "$target" "./download/$apk_name.merged.apk" "./download/$apk_name.apk"
+					continue
+				fi
+				mv -f "./download/$apk_name.merged.apk" "./download/$apk_name.apk"
+				[[ "$target" != "./download/$apk_name.apk" ]] && rm -f "$target"
+			elif unzip -l "$target" 2> /dev/null | grep -q 'AndroidManifest.xml'; then
+				[[ "$target" != "./download/$apk_name.apk" ]] && mv -f "$target" "./download/$apk_name.apk"
+			else
+				red_log "[!] APKPure API: $v ($fmt) is not a valid APK/XAPK"
+				rm -f "$target" "./download/$apk_name.apk"
+				continue
+			fi
+			if ! reason=$(_stock_check "./download/$apk_name.apk" "$pkg_name" "$v" "$arch"); then
+				yellow_log "[!] APKPure API: $v ($fmt) rejected: $reason"
+				rm -f "./download/$apk_name.apk" "./download/$apk_name.xapk"
+				continue
+			fi
+			version=$v
+			export version
+			rm -f "$tsv"
+			return 0
+		done <<< "$rows"
+	done
+	rm -f "$tsv"
+	return 1
+}
+
 get_apk_verified() {
 	local pkg_name=$1 apk_name=$2
 	local pkg_type=${3:-apk} arch=${4:-arm64-v8a} dpi=${5:-} minver=${6:-}
@@ -515,30 +738,44 @@ get_apk_verified() {
 	local cache_dir="${STOCK_CACHE_DIR:-./.stock-cache}"
 	local source display url base_url list_url reason cache_file cache_key
 
-	detect_version "$pkg_name" || return 1
-	version=$(printf '%s\n' "$version" "$prefer_version" | sort -V | tail -n1)
-	unset prefer_version
-	export version
-	if [[ -z "$version" ]]; then
+	local versions=() v
+	if [[ "$lock_version" == "1" && -n "$version" ]]; then
+		versions=("$version")
+	else
+		mapfile -t versions < <(list_supported_versions "$pkg_name")
+	fi
+	if [[ ${#versions[@]} -eq 0 ]]; then
+		detect_version "$pkg_name" || return 1
+		version=$(printf '%s\n' "$version" "$prefer_version" | sort -V | tail -n1)
+		unset prefer_version
+		[[ -n "$version" ]] && versions=("$version")
+	fi
+	if [[ ${#versions[@]} -eq 0 ]]; then
 		red_log "[-] No exact supported version found for $pkg_name; refusing to download latest"
 		return 1
 	fi
+	version=${versions[0]}
+	export version
+	green_log "[+] Supported versions: ${versions[*]}"
 
-	cache_key="stock-apk-$pkg_name-$version-$arch"
-	cache_file="$cache_dir/$cache_key.apk"
-	if [[ -s "$cache_file" ]]; then
-		green_log "[+] Trying cache: hit"
-		mkdir -p ./download
-		cp -f "$cache_file" "./download/$apk_name.apk"
-		if _stock_check "./download/$apk_name.apk" "$pkg_name" "$version" "$arch" > /dev/null; then
-			green_log "[+] Verified: $pkg_name $version $arch from cache"
-			return 0
+	for v in "${versions[@]}"; do
+		cache_key="stock-apk-$pkg_name-$v-$arch"
+		cache_file="$cache_dir/$cache_key.apk"
+		if [[ -s "$cache_file" ]]; then
+			green_log "[+] Trying cache: hit ($v)"
+			mkdir -p ./download
+			cp -f "$cache_file" "./download/$apk_name.apk"
+			if _stock_check "./download/$apk_name.apk" "$pkg_name" "$v" "$arch" > /dev/null; then
+				version=$v
+				export version
+				green_log "[+] Verified: $pkg_name $v $arch from cache"
+				return 0
+			fi
+			red_log "[!] Cache failed verification; removed: $cache_key"
+			rm -f "$cache_file" "./download/$apk_name.apk"
 		fi
-		red_log "[!] Cache failed verification; removed: $cache_key"
-		rm -f "$cache_file" "./download/$apk_name.apk"
-	else
-		green_log "[+] Trying cache: miss"
-	fi
+	done
+	green_log "[+] Trying cache: miss"
 
 	for source in apkpure apkmirror uptodown apkcube; do
 		case "$source" in
@@ -548,19 +785,14 @@ get_apk_verified() {
 			apkcube) display="APKCUBE" ;;
 		esac
 		rm -f "./download/$apk_name.apk" "./download/$apk_name.xapk"
+		version=${versions[0]}
+		export version
 
 		case "$source" in
 			apkpure)
-				base_url=$(jq -r --arg pkg "$pkg_name" '.apkpure[$pkg].download_url // empty' "$apps_json")
-				if [[ -z "$base_url" ]]; then
-					green_log "[+] Trying $display: URL not confirmed"
-					red_log "[!] $display failed: URL not confirmed"
-					continue
-				fi
-				url="${base_url%/}/$version"
-				green_log "[+] Trying $display: $url"
-				if ! get_apkpure "$pkg_name" "$apk_name" "bundle" "$version"; then
-					red_log "[!] $display failed: download failed for exact version $version"
+				display="APKPure API"
+				if ! _apkpure_api_get "$pkg_name" "$apk_name" "$arch" "${versions[@]}"; then
+					red_log "[!] $display failed: no supported version downloaded"
 					rm -f "./download/$apk_name.apk" "./download/$apk_name.xapk"
 					continue
 				fi
@@ -611,6 +843,8 @@ get_apk_verified() {
 
 		green_log "[+] Verified: $pkg_name $version $arch from $display"
 		rm -f "./download/$apk_name.xapk" "./download/$apk_name.apkm"
+		cache_key="stock-apk-$pkg_name-$version-$arch"
+		cache_file="$cache_dir/$cache_key.apk"
 		mkdir -p "$cache_dir"
 		cp -f "./download/$apk_name.apk" "$cache_file"
 		if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
@@ -619,7 +853,7 @@ get_apk_verified() {
 		return 0
 	done
 
-	red_log "[-] No verified stock APK for $pkg_name $version $arch from any source"
+	red_log "[-] No verified stock APK for $pkg_name (supported versions: ${versions[*]}) $arch from any source"
 	rm -f "./download/$apk_name.apk"
 	return 1
 }
